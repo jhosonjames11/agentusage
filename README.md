@@ -81,7 +81,7 @@ The initial interface is Chinese. Dates use **Asia/Hong_Kong** and weeks start o
 
 ## Supported agents
 
-The pinned **ccusage 20.0.48** release currently exposes these 18 source namespaces:
+The pinned **ccusage 20.1.2** release currently exposes these 20 source namespaces:
 
 | Namespace | Agent | Namespace | Agent |
 | --- | --- | --- | --- |
@@ -94,16 +94,31 @@ The pinned **ccusage 20.0.48** release currently exposes these 18 source namespa
 | `antigravity` | Antigravity | `kimi` | Kimi |
 | `qwen` | Qwen | `openclaw` | OpenClaw |
 | `grok` | Grok Build CLI | `zcode` | ZCode |
+| `cline` | Cline | `dsh` | DeepSeek Harness |
 
 Supported namespaces are discovered from `ccusage --help`. New namespaces appear automatically after upgrading ccusage if its unified report schema remains compatible. Agents with no local logs show an empty state. An agent mentioned in upstream documentation but absent from the installed CLI is not advertised as supported.
 
 One unified report is collected per refresh:
 
 ```sh
-npx --no-install ccusage daily --by-agent --json --offline --timezone Asia/Hong_Kong
+npx --no-install ccusage daily --by-agent --json --offline --timezone Asia/Hong_Kong --config .ccusage/ccusage.json
 ```
 
 Log detection and environment variables such as `CODEX_HOME` and `HERMES_HOME` are handled by ccusage. Set any custom locations before starting the service. Restart the service after changing its environment.
+
+### DeepSeek Harness
+
+Select **DeepSeek Harness** in the Agent filter. Its tokens, cache hit rate, estimated costs, model breakdowns, and CSV export use the same day/week/month filters and 20-minute collection schedule.
+
+ccusage reads `${DSH_HOME:-~/.dsh}/sessions/<project>/<session-id>/session.jsonl` and versioned `session.v<N>.jsonl` files, including `.zstd` logs. It uses the newest generation and deduplicates repeated roots and inherited fork history. For a custom Harness home, stop the running dashboard and restart with the directory that contains `sessions/`:
+
+```sh
+npm run stop
+DSH_HOME="/path/to/harness-home" npm run open
+# Bun: DSH_HOME="/path/to/harness-home" bun --bun run open
+```
+
+`DSH_HOME` also accepts comma-separated home directories. Logs remain local; no DeepSeek API key is required. An absent history shows an empty state. Harness parsing is experimental in ccusage while its log format evolves; costs use ccusage's model pricing, including available DeepSeek peak/off-peak rates, and unknown model prices remain marked incomplete.
 
 ## How numbers are calculated
 
@@ -114,11 +129,16 @@ Cache hit rate = cache reads / total input
 
 Cache writes are not hits. Reasoning already included in output is not added again. The reported `totalTokens` is preserved when available; otherwise total tokens are the sum of input and output. Some agents record incomplete token categories, so category sums may differ from reported totals. Earlier Codex reports with inclusive `cachedInputTokens` are also supported. No input means no calculable hit rate, displayed as `—`.
 
-USD amounts come directly from ccusage using its bundled model prices. **These are API price estimates, not subscription bills or provider invoices.** Missing prices remain unavailable or are labelled as a known portion. Model aliases, pricing tiers, custom providers, and retained log coverage affect accuracy.
+USD amounts come directly from ccusage using its bundled model prices and the project's [pricing configuration](.ccusage/ccusage.json). **These are API price estimates, not subscription bills or provider invoices.** Missing prices remain unavailable or are labelled as a known portion. Model aliases, pricing tiers, custom providers, and retained log coverage affect accuracy.
+
+The configuration adds **GPT-6.2 Sol** using [OpenAI's published prices](https://developers.openai.com/api/docs/models/gpt-6.2-sol), checked on **2026-11-23**. Per million tokens at Standard pricing: fresh input **$2.00**, cache reads **$0.10**, 30-minute cache writes **$2.50**, output **$10.00**. Codex Fast mode uses a **2×** multiplier, applied by ccusage before aggregation. The same model override applies across supported agents.
+
+These override rates cover prompts up to **272K input tokens** and 30-minute cache retention. The pinned ccusage version cannot express this new model's 272K whole-request tier or 12-hour retention in its override configuration; long-context requests, 12-hour cache writes, and Ultrafast may be underestimated. Update the configuration when upstream support or published prices change. The service explicitly loads this project configuration; add custom ccusage settings here if needed, then restart the service and refresh to recalculate retained history.
 
 ## Refresh, storage, and privacy
 
 - The local service owns the timer. The visible browser reads the cached snapshot every 15 seconds without running ccusage again.
+- ccusage subprocesses run with `CCUSAGE_TELEMETRY_DISABLED=1` and offline pricing, so the dashboard does not send ccusage telemetry.
 - Concurrent refresh requests share one collection. A failed unified collection retains previous successful data and marks it stale. If ccusage emits warnings and a recorded source disappears, its prior data is retained until a clean report confirms the empty history.
 - `.data/usage.json` stores aggregate usage and model names, not conversation content. `.data/server.log` stores service logs. Both are ignored by Git.
 - The server binds to `127.0.0.1`, validates Host and Origin, and serves only built frontend files and aggregate API responses. It does not expose raw session files or credentials.
@@ -140,7 +160,7 @@ USAGE_DASHBOARD_PORT=4322 npm run open
 USAGE_DASHBOARD_PORT=4322 npm run stop
 ```
 
-Tests cover per-agent unified normalization, double-count prevention, missing prices, source discovery, language persistence and CSV translation, date boundaries, filtering, empty data, failure recovery, concurrency, and the 20-minute scheduler. Architecture and validation details are in [docs/design.md](docs/design.md).
+Tests cover per-agent unified normalization, double-count prevention, missing prices, source discovery, language persistence and CSV translation, date boundaries, filtering, empty data, failure recovery, concurrency, and the 20-minute scheduler. Harness integration tests run the installed ccusage against synthetic JSONL logs to verify generation/fork deduplication, timezone boundaries, cache categories, costs, and day/week/month filters. Architecture and validation details are in [docs/design.md](docs/design.md).
 
 ## License
 

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://ccusage.com/config-schema.json",
+  "defaults": {
+    "pricingOverrides": {
+      "gpt-6.2-sol": {
+        "inputCostPerToken": 0.000002,
+        "cacheReadInputTokenCost": 0.0000001,
+        "cacheCreationInputTokenCost": 0.0000025,
+        "outputCostPerToken": 0.00001,
+        "fastMultiplier": 2
+      }
+    }
+  }
+}

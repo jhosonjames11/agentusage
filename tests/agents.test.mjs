@@ -16,6 +16,11 @@ test('unrecognized CLI help fails instead of falsely reporting zero supported ag
   assert.throws(() => parseSupportedAgents('broken output'), /agent|source/i);
 });
 
+test('discovers Harness and Cline without treating telemetry management as an agent', () => {
+  const help = 'COMMANDS:\n  daily       Daily report\n  telemetry   Manage usage telemetry preferences\n  codex       Codex usage\n  cline       Cline usage\n  dsh         DeepSeek Harness usage\n\nFor more info:\n  ccusage dsh --help\n';
+  assert.deepEqual(parseSupportedAgents(help), ['codex', 'cline', 'dsh']);
+});
+
 test('unified rows count each agent once and do not bill the aggregate again', () => {
   const report = { daily: [{ period: '2026-11-11', agent: 'all', inputTokens: 9999, totalCost: 999, agents: [
     { agent: 'claude', inputTokens: 100, cacheReadTokens: 200, cacheCreationTokens: 20, outputTokens: 30, totalCost: 0.4, modelBreakdowns: [{ modelName: 'sonnet', inputTokens: 100, cacheReadTokens: 200, cacheCreationTokens: 20, outputTokens: 30, cost: 0.4 }] },
@@ -54,7 +59,7 @@ test('every shipped namespace can be normalized, filtered, and charted independe
   const { AGENTS } = await import('../src/domain/agents.mjs');
   const rows = Object.values(normalizeUnifiedReport({ daily: [{ period: '2026-11-11', agents: AGENTS.map((agent, index) => ({ agent, inputTokens: index + 1, cacheReadTokens: 10, outputTokens: 2, totalCost: 0.01 })) }] })).flat();
   const view = buildView(rows);
-  assert.equal(view.agents.length, 18);
+  assert.equal(view.agents.length, AGENTS.length);
   for (const [index, id] of AGENTS.entries()) {
     assert.equal(view.buckets[0].tokensByAgent[id], index + 13);
     assert.equal(buildView(rows, { agent: id }).totals.total, index + 13);

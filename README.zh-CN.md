@@ -81,17 +81,31 @@ macOS 双击启动脚本和 `npm test` 测试套件使用 Node.js；仅安装 Bu
 
 ## 支持的 Agent
 
-锁定的 **ccusage 20.0.48** 当前支持 18 种来源：Claude Code、Codex、OpenCode、Amp、Droid、Codebuff、Hermes、pi-agent、Goose、Kilo、GitHub Copilot CLI、Gemini CLI、Antigravity、Kimi、Qwen、OpenClaw、Grok Build CLI、ZCode。
+锁定的 **ccusage 20.1.2** 当前支持 20 种来源：Claude Code、Codex、OpenCode、Amp、Droid、Codebuff、Hermes、pi-agent、Goose、Kilo、GitHub Copilot CLI、Gemini CLI、Antigravity、Kimi、Qwen、OpenClaw、Grok Build CLI、ZCode、Cline、DeepSeek Harness（`dsh`）。
 
 看板从 `ccusage --help` 自动发现来源。升级 ccusage 后，只要统一 JSON 格式兼容，新来源会自动出现，无需修改前端。没有本机日志的工具显示空状态。上游文档提到但当前安装版本未提供的来源，不会被标记为已支持。
 
 每次刷新读取一次统一报表：
 
 ```sh
-npx --no-install ccusage daily --by-agent --json --offline --timezone Asia/Hong_Kong
+npx --no-install ccusage daily --by-agent --json --offline --timezone Asia/Hong_Kong --config .ccusage/ccusage.json
 ```
 
 日志默认路径和 `CODEX_HOME`、`HERMES_HOME` 等环境变量由 ccusage 解析。自定义位置需在启动服务前设置，改变环境变量后重启服务。
+
+### DeepSeek Harness
+
+在 Agent 筛选中选择 **DeepSeek Harness**，即可查看输入 / 输出 Token、缓存命中率、美元估算费用、模型明细和 CSV 导出；同样支持按日、周、月筛选和每 20 分钟刷新。
+
+ccusage 默认读取 `${DSH_HOME:-~/.dsh}/sessions/<project>/<session-id>/session.jsonl` 及带版本号的 `session.v<N>.jsonl`，也支持 `.zstd` 压缩日志。只统计最新日志版本，并对重复目录和 fork 继承历史去重。若 Harness 使用自定义数据目录，先停止看板，再指定包含 `sessions/` 的主目录启动：
+
+```sh
+npm run stop
+DSH_HOME="/path/to/harness-home" npm run open
+# Bun：DSH_HOME="/path/to/harness-home" bun --bun run open
+```
+
+`DSH_HOME` 支持用逗号分隔多个主目录。日志保留在本地，不需要 DeepSeek API Key；没有本地历史时显示空状态。ccusage 对 Harness 的支持目前为实验性，日志格式可能演进；费用采用 ccusage 模型价格及其可用的 DeepSeek 高峰 / 低谷时段定价，缺少模型价格时仍标注为不完整。
 
 ## 数字口径
 
@@ -102,9 +116,15 @@ npx --no-install ccusage daily --by-agent --json --offline --timezone Asia/Hong_
 
 缓存写入不算命中，已包含在输出里的推理 Token 不重复加入。总 Token 优先使用报表的 `totalTokens`，缺失时才按输入加输出计算；有些来源的 Token 分项不完整，因此分项之和可能与报表总量不同。兼容旧 Codex 的缓存包含在输入中的格式。没有输入时，命中率显示 `—`。
 
-美元金额直接采用 ccusage 内置模型价格的报表结果。**这是 API 价格估算，不是订阅账单或官方实际扣费。** 缺价保持未知或显示已知部分，模型别名、价格档位、自定义供应商和日志覆盖范围可能影响准确度。
+美元金额采用 ccusage 内置模型价格及项目[价格配置](.ccusage/ccusage.json)计算的报表结果。**这是 API 价格估算，不是订阅账单或官方实际扣费。** 缺价保持未知或显示已知部分，模型别名、价格档位、自定义供应商和日志覆盖范围可能影响准确度。
+
+价格配置补充了 **GPT-6.2 Sol**，依据 [OpenAI 官方定价](https://developers.openai.com/api/docs/models/gpt-6.2-sol)，核对日期为 **2026-11-23**。标准模式每百万 Token：非缓存输入 **$2.00**、缓存读取 **$0.10**、保留 30 分钟的缓存写入 **$2.50**、输出 **$10.00**。Codex Fast 模式按 **2 倍**计算，由 ccusage 在汇总前处理；同一模型的补充价格适用于所有支持的 Agent。
+
+上述补充价格适用于输入不超过 **272K Token**、缓存保留 30 分钟的请求。当前固定版本的 ccusage 价格配置不能表达该新模型的 272K 整请求阶梯价格及 12 小时缓存保留；长上下文、12 小时缓存写入和 Ultrafast 可能低估费用。上游支持或官方价格变化时应更新配置。服务明确读取项目配置；如需自定义 ccusage 设置，请加入此文件，重启服务并刷新即可重新计算保留的历史记录。
 
 ## 刷新、存储与隐私
+
+- ccusage 子进程使用 `CCUSAGE_TELEMETRY_DISABLED=1` 和离线价格，看板不会发送 ccusage 遥测。
 
 - 本地服务管理定时器；可见页面每 15 秒读取缓存快照，不会每 15 秒运行 ccusage。
 - 并发刷新合并为一次。统一采集失败时保留成功历史，标记过期；ccusage 警告期间若有来源消失，保留其历史，直到无警告的报表确认空记录。

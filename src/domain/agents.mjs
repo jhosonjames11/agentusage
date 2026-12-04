@@ -9,9 +9,9 @@ const metadata = {
   antigravity: ['Antigravity', '#b17170'], kimi: ['Kimi', '#5ca080'],
   qwen: ['Qwen', '#a1934d'], openclaw: ['OpenClaw', '#b46f54'],
   grok: ['Grok Build CLI', '#70828c'], zcode: ['ZCode', '#958671'],
-  cline: ['Cline', '#76966e'],
+  cline: ['Cline', '#76966e'], dsh: ['DeepSeek Harness', '#507fc4'],
 };
-export const AGENTS = Object.keys(metadata).filter(id => id !== 'cline');
+export const AGENTS = Object.keys(metadata);
 export const AGENT_NAMES = Object.fromEntries(Object.entries(metadata).map(([id, value]) => [id, value[0]]));
 export const validAgent = id => typeof id === 'string' && /^[a-z][a-z0-9-]*$/.test(id) && id !== 'all' && !['__proto__', 'constructor', 'prototype'].includes(id);
 export const agentName = id => metadata[id]?.[0] ?? id;
@@ -26,8 +26,8 @@ export function agentCatalog(ids) {
 }
 export function parseSupportedAgents(help) {
   const commands = help.split('COMMANDS:')[1]?.split(/\n(?:For more|OPTIONS:)/)[0];
-  const reports = new Set(['daily', 'weekly', 'monthly', 'session', 'blocks', 'statusline']);
-  const ids = [...(commands ?? '').matchAll(/^\s{2}([a-z][a-z0-9-]*)\s{2,}[^\n]+$/gm)].map(match => match[1]).filter(id => !reports.has(id) && validAgent(id));
+  const nonAgents = new Set(['daily', 'weekly', 'monthly', 'session', 'blocks', 'statusline', 'telemetry']);
+  const ids = [...(commands ?? '').matchAll(/^\s{2}([a-z][a-z0-9-]*)\s{2,}[^\n]+$/gm)].map(match => match[1]).filter(id => !nonAgents.has(id) && validAgent(id));
   if (!ids.length) throw new Error('Cannot discover ccusage agent/source commands.');
   return [...new Set(ids)];
 }

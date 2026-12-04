@@ -12,6 +12,7 @@ const dataDir = path.join(root, '.data');
 const snapshotPath = path.join(dataDir, 'usage.json');
 const bin = path.join(root, 'node_modules', 'ccusage', 'src', 'cli.js');
 const run = promisify(execFile);
+const cliEnv = { ...process.env, CCUSAGE_TELEMETRY_DISABLED: '1' };
 const port = Number(process.env.USAGE_DASHBOARD_PORT ?? 4320);
 if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('USAGE_DASHBOARD_PORT must be between 1024 and 65535.');
 
@@ -24,13 +25,13 @@ try {
 const collector = createCollector({
   previous,
   async discoverAgents() {
-    const { stdout } = await run(process.execPath, [bin, '--help'], { cwd: root, timeout: 30_000, maxBuffer: 1024 * 1024 });
+    const { stdout } = await run(process.execPath, [bin, '--help'], { cwd: root, env: cliEnv, timeout: 30_000, maxBuffer: 1024 * 1024 });
     return parseSupportedAgents(stdout);
   },
   async loadReport() {
     try {
-      const { stdout, stderr } = await run(process.execPath, [bin, 'daily', '--by-agent', '--json', '--offline', '--timezone', 'Asia/Hong_Kong'], {
-        cwd: root, timeout: 180_000, maxBuffer: 64 * 1024 * 1024,
+      const { stdout, stderr } = await run(process.execPath, [bin, 'daily', '--by-agent', '--json', '--offline', '--timezone', 'Asia/Hong_Kong', '--config', path.join(root, '.ccusage', 'ccusage.json')], {
+        cwd: root, env: cliEnv, timeout: 180_000, maxBuffer: 64 * 1024 * 1024,
       });
       return { ...JSON.parse(stdout), _ccusageWarning: Boolean(stderr.trim()) };
     } catch (error) {
