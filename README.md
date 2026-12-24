@@ -12,19 +12,23 @@ Screenshot uses synthetic demonstration data. It contains no real user usage, ac
 
 ## Quick start
 
-Use **Node.js 22.12+ and npm**, or **Bun** (verified with Bun **1.4.3**). No API key, database, or hosted account is required.
+On a Mac, use the installer below. For manual setup, use **Node.js 22.12+ and npm** or **Bun** (verified with Bun **1.4.3**). No API key, database, or hosted account is required.
 
-### One-line install for macOS
+### Install or update on macOS
 
-Run in Terminal:
+[Download the source ZIP](https://github.com/jhosonjames11/agentusage/archive/refs/heads/main.zip), unzip it and double-click **`安装或更新.command`** (Install or Update). The script fetches the latest version from this repository's `main` branch, installs dependencies, builds the app and opens the [local dashboard](http://127.0.0.1:4320/).
+
+You can also use **the same Terminal command for a new installation or an upgrade**, including installations made with the original script. Review the [installer](scripts/install-macos.sh) and [update logic](scripts/install-app.mjs) before running them.
 
 ```sh
-bash -c 'set -o pipefail; curl -fsSL https://raw.githubusercontent.com/jhosonjames11/agentusage/main/scripts/install-macos.sh | bash'
+bash -c 'installer=$(curl -fsSL https://raw.githubusercontent.com/jhosonjames11/agentusage/main/scripts/install-macos.sh) && bash -c "$installer"'
 ```
 
-The installer downloads the project, installs dependencies, builds it, and starts the dashboard. The default location is `~/Library/Application Support/AgentUsage/app`. It uses an existing Node.js 22.12+ and npm when available; otherwise it downloads and verifies a private Node.js runtime without changing the system installation. Apple Silicon and Intel Macs are supported. Internet access is required; the downloaded Node.js runtime requires macOS 13.5 or later.
+In Finder, press **⌘⇧G** and enter `~/Library/Application Support/AgentUsage/app`. Double-click `启动看板.command` to start, `停止看板.command` to stop, or `安装或更新.command` to update. Updates run only when requested.
 
-After installation, double-click `启动看板.command` / `停止看板.command` in the installed directory to start or stop the dashboard. If a dashboard is already running on port 4320, the launcher reuses it; if another application occupies the port, resolve that conflict first. The installer refuses to overwrite an existing installation, so rerunning it does not automatically update existing files or data.
+- **Requirements** — Apple Silicon or Intel Mac with internet access during setup and updates. The script uses an existing Node.js 22.12+ and npm if available. Otherwise it downloads and verifies a private runtime that requires macOS 13.5 or later. No administrator access is needed.
+- **Updates and backups** — Builds run in a temporary directory. The installer preserves local snapshots, `.env` files, customized pricing and the installation port. If startup fails, it restores the prior version. The sibling `previous` directory holds one backup including local data, replaced on the next successful update. Keep both directories private.
+- **Scope** — Only installations created by the script are upgraded. Update Git checkouts with Git. If another service occupies port 4320, stop it first or prefix the first install command with `USAGE_DASHBOARD_PORT=4322 ` to use a different port.
 
 ### With Node.js and npm
 

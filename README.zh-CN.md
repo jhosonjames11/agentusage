@@ -12,19 +12,23 @@
 
 ## 安装与启动
 
-可使用 **Node.js 22.12+ 和 npm**，或 **Bun**（已验证 **1.4.3**）。无需 API Key、数据库或云端账户。
+Mac 用户可以直接使用下方安装器。手动安装可用 **Node.js 22.12+ 和 npm** 或 **Bun**（已验证 **1.4.3**）。无需 API Key、数据库或云端账户。
 
-### macOS 一行安装
+### macOS 一键安装与更新
 
-在终端运行：
+[下载 Mac 安装包（源码 ZIP）](https://github.com/jhosonjames11/agentusage/archive/refs/heads/main.zip)，解压后双击 **`安装或更新.command`**。脚本会从本仓库的 `main` 分支获取最新版，安装依赖、构建并打开 [本地看板](http://127.0.0.1:4320/)。
+
+也可以在终端运行下面这一行。**首次安装、旧版升级、后续更新都用同一条命令。** 运行前可查看[安装脚本](scripts/install-macos.sh)和[更新逻辑](scripts/install-app.mjs)。
 
 ```sh
-bash -c 'set -o pipefail; curl -fsSL https://raw.githubusercontent.com/jhosonjames11/agentusage/main/scripts/install-macos.sh | bash'
+bash -c 'installer=$(curl -fsSL https://raw.githubusercontent.com/jhosonjames11/agentusage/main/scripts/install-macos.sh) && bash -c "$installer"'
 ```
 
-安装器下载项目、安装依赖、构建并启动看板，默认安装在 `~/Library/Application Support/AgentUsage/app`。它优先使用已有的 Node.js 22.12+ 和 npm；缺少时会下载并校验专供该项目使用的 Node.js，不修改系统 Node.js。支持 Apple 芯片和 Intel Mac，需要网络连接；自动下载的 Node.js 需要 macOS 13.5 或更新版本。
+安装后，在 Finder 按 **⌘⇧G**，输入 `~/Library/Application Support/AgentUsage/app`。双击 `启动看板.command`、`停止看板.command` 或 `安装或更新.command` 即可管理看板。更新由你手动触发。
 
-安装后可双击安装目录中的 `启动看板.command` 和 `停止看板.command`。如 4320 端口已有本看板的服务，启动器会复用该服务；其他程序占用该端口时需要先解决端口冲突。安装器不会覆盖已存在的安装目录，因此重复运行不会自动更新已有安装，也不会覆盖其数据。
+- **系统要求**　支持 Apple 芯片和 Intel Mac，安装和更新时需要联网。优先使用已有的 Node.js 22.12+ 和 npm。缺少时会下载并校验项目专用的 Node.js，要求 macOS 13.5 或更高版本，无需管理员权限。
+- **更新与备份**　安装器在临时目录构建，保留本机快照、`.env` 系列文件、修改过的价格配置和安装端口。新版启动失败会还原旧版。上一个版本及其本地数据保留在相邻的 `previous` 目录，下一次成功更新时替换。请勿公开这两个目录。
+- **安装范围**　只升级通过本脚本安装的副本。Git 克隆目录请自行用 Git 更新。若其他服务占用 4320 端口，请先停止该服务，或在首次安装时将 `USAGE_DASHBOARD_PORT=4322` 加在命令最前面，并用空格隔开。
 
 ### 使用 Node.js 和 npm
 

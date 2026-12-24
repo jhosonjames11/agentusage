@@ -1,5 +1,5 @@
 #!/bin/bash
-# Install Agent Usage into the current user's home without changing system tools.
+# Install or update Agent Usage without replacing a checkout or changing system tools.
 set -euo pipefail
 umask 077
 
@@ -9,18 +9,39 @@ if [ "$(uname -s)" != Darwin ]; then
 fi
 
 install_dir=${AGENTUSAGE_INSTALL_DIR:-"$HOME/Library/Application Support/AgentUsage"}
+case "$install_dir" in
+  /*) ;;
+  *) install_dir="$PWD/$install_dir" ;;
+esac
+while [ "${install_dir%/}" != "$install_dir" ]; do install_dir=${install_dir%/}; done
+if [ -z "$install_dir" ]; then printf 'Invalid installation directory.\n' >&2; exit 1; fi
 parent_dir=$(dirname "$install_dir")
-if [ -e "$install_dir" ] || [ -L "$install_dir" ]; then
-  printf 'Installation directory already exists: %s\nExisting files were not changed.\n' "$install_dir" >&2
+app_dir="$install_dir/app"
+mkdir -p "$parent_dir"
+if [ -L "$install_dir" ] || { [ -e "$install_dir" ] && {
+  [ -e "$install_dir/.git" ] || [ -L "$app_dir" ] || [ -L "$app_dir/.runtime" ] ||
+  [ -e "$app_dir/.git" ] || [ ! -f "$app_dir/scripts/manage.mjs" ] ||
+  [ ! -f "$app_dir/package.json" ] || [ ! -d "$app_dir/.runtime" ];
+}; }; then
+  printf 'Installation directory already exists and is not a managed installation: %s\nExisting files were not changed.\n' "$install_dir" >&2
   exit 1
 fi
-mkdir -p "$parent_dir"
-staging=$(mktemp -d "$parent_dir/.agentusage-install-XXXXXX")
-cleanup() { rm -rf "$staging"; }
+
+lock="$install_dir.install-lock"
+if ! mkdir "$lock"; then
+  printf 'Another installation may be running. Lock: %s\n' "$lock" >&2
+  exit 1
+fi
+staging=
+cleanup() {
+  if [ -n "$staging" ]; then rm -rf "$staging"; fi
+  rmdir "$lock"
+}
 trap cleanup EXIT
+staging=$(mktemp -d "$parent_dir/.agentusage-install-XXXXXX")
 
 printf 'Downloading Agent Usage…\n'
-curl -fL --retry 2 -o "$staging/source.tar.gz" 'https://codeload.github.com/jhosonjames11/agentusage/tar.gz/refs/heads/main'
+curl -fL --connect-timeout 20 --speed-limit 1024 --speed-time 45 --retry 2 -o "$staging/source.tar.gz" 'https://codeload.github.com/jhosonjames11/agentusage/tar.gz/refs/heads/main'
 mkdir "$staging/app"
 tar -xzf "$staging/source.tar.gz" -C "$staging/app" --strip-components 1
 
@@ -33,6 +54,13 @@ if command -v node >/dev/null 2>&1 && command -v npm >/dev/null 2>&1; then
     mkdir -p "$staging/app/.runtime"
     (cd "$(dirname "$(command -v node)")" && pwd -P) > "$staging/app/.runtime/node-path"
   fi
+fi
+if [ "$node_ok" = false ] && [ -x "$app_dir/.runtime/node/bin/node" ] && [ -x "$app_dir/.runtime/node/bin/npm" ] &&
+  [ "$("$app_dir/.runtime/node/bin/node" -v)" = v24.22.3 ]; then
+  mkdir -p "$staging/app/.runtime"
+  cp -R "$app_dir/.runtime/node" "$staging/app/.runtime/node"
+  export PATH="$staging/app/.runtime/node/bin:$PATH"
+  node_ok=true
 fi
 if [ "$node_ok" = false ]; then
   mac_version=$(sw_vers -productVersion)
@@ -49,7 +77,7 @@ if [ "$node_ok" = false ]; then
   esac
   node_archive="node-v24.22.3-darwin-${arch}.tar.gz"
   printf 'Downloading a private Node.js runtime…\n'
-  curl -fL --retry 2 -o "$staging/$node_archive" "https://nodejs.org/dist/v24.22.3/$node_archive"
+  curl -fL --connect-timeout 20 --speed-limit 1024 --speed-time 45 --retry 2 -o "$staging/$node_archive" "https://nodejs.org/dist/v24.22.3/$node_archive"
   (cd "$staging" && printf '%s  %s\n' "$checksum" "$node_archive" | shasum -a 256 -c -)
   mkdir -p "$staging/app/.runtime/node"
   tar -xzf "$staging/$node_archive" -C "$staging/app/.runtime/node" --strip-components 1
@@ -57,23 +85,7 @@ if [ "$node_ok" = false ]; then
 fi
 
 printf 'Installing dependencies and building…\n'
-(cd "$staging/app" && npm ci --include=dev && npm run build)
-# Reserve the destination atomically; never merge into an existing directory.
-if ! mkdir "$install_dir"; then
-  printf 'Could not create installation directory: %s\n' "$install_dir" >&2
-  exit 1
-fi
-if ! mv "$staging/app" "$install_dir/app"; then
-  rmdir "$install_dir" 2>/dev/null || true
-  exit 1
-fi
-app_dir="$install_dir/app"
-if [ -d "$app_dir/.runtime/node/bin" ]; then
-  export PATH="$app_dir/.runtime/node/bin:$PATH"
-fi
-printf 'Installed at: %s\n' "$app_dir"
-if [ "${AGENTUSAGE_NO_OPEN:-0}" = 1 ]; then
-  (cd "$app_dir" && node scripts/manage.mjs start --no-open)
-else
-  (cd "$app_dir" && node scripts/manage.mjs start)
-fi
+(cd "$staging/app" && npm ci --include=dev --no-audit --no-fund && npm run build)
+# The helper ships with the downloaded version so existing launchers also
+# receive fixes to the update and rollback procedure.
+node "$staging/app/scripts/install-app.mjs" "$install_dir"

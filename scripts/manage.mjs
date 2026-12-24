@@ -1,10 +1,13 @@
 import { spawn } from 'node:child_process';
-import { mkdir, open, access } from 'node:fs/promises';
+import { mkdir, open, access, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const port = Number(process.env.USAGE_DASHBOARD_PORT ?? 4320);
+const savedPort = await readFile(path.join(root, '.runtime', 'install-port'), 'utf8').catch(() => null);
+const port = Number(process.env.USAGE_DASHBOARD_PORT ?? savedPort ?? 4320);
+if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Invalid dashboard port.');
+process.env.USAGE_DASHBOARD_PORT = String(port);
 const address = `http://127.0.0.1:${port}`;
 const action = process.argv[2] ?? 'start';
 const noOpen = process.argv.includes('--no-open');
@@ -25,6 +28,10 @@ if (action === 'stop') {
 } else if (action === 'status') {
   console.log(existing ? `Dashboard is running: ${address}` : 'Dashboard is not running.');
 } else if (action === 'start') {
+  if (existing && process.argv.includes('--exclusive')) {
+    console.error(`Another dashboard is already using port ${port}.`);
+    process.exit(1);
+  }
   if (!existing) {
     try { await access(path.join(root, 'dist', 'index.html')); await access(path.join(root, 'node_modules', 'ccusage', 'src', 'cli.js')); }
     catch { console.error('Run npm install and npm run build in the project directory first.'); process.exit(1); }
@@ -41,8 +48,10 @@ if (action === 'stop') {
     for (let attempt = 0; attempt < 20 && !ready; attempt++) {
       await new Promise(resolve => setTimeout(resolve, 250));
       ready = await health();
+      if (ready?.pid !== child.pid) ready = null;
+      if (child.exitCode !== null) break;
     }
-    if (!ready) { console.error(`Startup failed. Check .data/server.log and whether port ${port} is occupied.`); process.exit(1); }
+    if (!ready) { child.kill('SIGTERM'); console.error(`Startup failed. Check .data/server.log and whether port ${port} is occupied.`); process.exit(1); }
   }
   console.log(`Dashboard is running: ${address}\nCollection continues every 20 minutes after you close the browser or terminal. Stop: npm run stop`);
   if (!noOpen) {
