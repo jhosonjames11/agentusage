@@ -81,7 +81,7 @@ The initial interface is Chinese. Dates use **Asia/Hong_Kong** and weeks start o
 
 ## Supported agents
 
-The pinned **ccusage 20.1.2** release currently exposes these 20 source namespaces:
+The pinned **ccusage 20.1.4** release currently exposes these 20 source namespaces:
 
 | Namespace | Agent | Namespace | Agent |
 | --- | --- | --- | --- |
@@ -131,9 +131,13 @@ Cache writes are not hits. Reasoning already included in output is not added aga
 
 USD amounts come directly from ccusage using its bundled model prices and the project's [pricing configuration](.ccusage/ccusage.json). **These are API price estimates, not subscription bills or provider invoices.** Missing prices remain unavailable or are labelled as a known portion. Model aliases, pricing tiers, custom providers, and retained log coverage affect accuracy.
 
-The configuration adds **GPT-6.2 Sol** using [OpenAI's published prices](https://developers.openai.com/api/docs/models/gpt-6.2-sol), checked on **2026-11-23**. Per million tokens at Standard pricing: fresh input **$2.00**, cache reads **$0.10**, 30-minute cache writes **$2.50**, output **$10.00**. Codex Fast mode uses a **2×** multiplier, applied by ccusage before aggregation. The same model override applies across supported agents.
+Model prices were checked on **2026-12-24**.
 
-These override rates cover prompts up to **272K input tokens** and 30-minute cache retention. The pinned ccusage version cannot express this new model's 272K whole-request tier or 12-hour retention in its override configuration; long-context requests, 12-hour cache writes, and Ultrafast may be underestimated. Update the configuration when upstream support or published prices change. The service explicitly loads this project configuration; add custom ccusage settings here if needed, then restart the service and refresh to recalculate retained history.
+- **Codex** uses the bundled Standard rates and applies a **2×** Fast multiplier for GPT-6.3 Astra, GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.1 Terra, and GPT-6 Luna. When a request exceeds **272,000 input tokens**, the published long-context rates apply to the entire request where per-request usage is available. Estimates can be low for 12-hour cache writes and GPT-6.2 Astra or Sol Ultrafast requests. [OpenAI pricing](https://developers.openai.com/api/docs/pricing)
+- **Claude Opus 5.6** and **Claude Sonnet 5.6** use their published Standard input, output, cache read, and 5-minute and 1-hour cache write rates. Claude Fable 5.2 and Haiku 5.5 use the bundled rates. [Claude pricing](https://platform.claude.com/docs/en/about-claude/pricing)
+- **Gemini 4** and **DeepSeek Flash / V4 Pro** use the bundled rates. Antigravity's Hydrogen tiered-high and tiered-xhigh IDs use Hydrogen's base rate as an estimate. [ccusage 20.1.4 release notes](https://github.com/ccusage/ccusage/releases/tag/v20.1.4)
+
+The service explicitly loads this project configuration. After changing it, restart the service and refresh to recalculate retained history.
 
 ## Refresh, storage, and privacy
 

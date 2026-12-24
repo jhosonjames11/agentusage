@@ -1,10 +1,10 @@
 # Architecture
 
-Agent Usage is a local React 19 / Vite 7 frontend with a Node HTTP service and ccusage 20.1.2. The dashboard provides Chinese and English interfaces, all installed ccusage agent namespaces, shared date/source filters, daily/weekly/monthly grouping, cache metrics, estimated costs, and CSV export.
+Agent Usage is a local React 19 / Vite 7 frontend with a Node HTTP service and ccusage 20.1.4. The dashboard provides Chinese and English interfaces, all installed ccusage agent namespaces, shared date/source filters, daily/weekly/monthly grouping, cache metrics, estimated costs, and CSV export.
 
 ## Collection
 
-`server/index.mjs` executes the installed ccusage CLI through Node, without shell interpolation. `ccusage --help` discovers supported source commands, excluding report commands and telemetry management. One `daily --by-agent --json --offline --timezone Asia/Hong_Kong --config .ccusage/ccusage.json` report supplies all agents each cycle. Both subprocesses explicitly disable ccusage telemetry. The project pricing configuration preserves the GPT-6.2 Sol supplement.
+`server/index.mjs` executes the installed ccusage CLI through Node, without shell interpolation. `ccusage --help` discovers supported source commands, excluding report commands and telemetry management. One `daily --by-agent --json --offline --timezone Asia/Hong_Kong --config .ccusage/ccusage.json` report supplies all agents each cycle. Both subprocesses explicitly disable ccusage telemetry. The project pricing configuration supplements the bundled catalog with OpenAI Fast multipliers and Claude 5.6 Standard rates.
 
 DeepSeek Harness uses ccusage's native `dsh` adapter, discovered alongside Cline and the other sources. `DSH_HOME` selects Harness homes containing `sessions/`; ccusage handles versioned/compressed JSONL logs, disjoint cache categories, fork inheritance, deduplication, and model pricing. Integration tests feed synthetic logs into the installed CLI and normalize its unified report through the same domain code used by the dashboard. No Harness session content or credentials are added to the repository.
 
