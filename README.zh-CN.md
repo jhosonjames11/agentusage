@@ -81,7 +81,7 @@ macOS 双击启动脚本和 `npm test` 测试套件使用 Node.js；仅安装 Bu
 
 ## 支持的 Agent
 
-锁定的 **ccusage 20.1.2** 当前支持 20 种来源：Claude Code、Codex、OpenCode、Amp、Droid、Codebuff、Hermes、pi-agent、Goose、Kilo、GitHub Copilot CLI、Gemini CLI、Antigravity、Kimi、Qwen、OpenClaw、Grok Build CLI、ZCode、Cline、DeepSeek Harness（`dsh`）。
+锁定的 **ccusage 20.1.4** 当前支持 20 种来源：Claude Code、Codex、OpenCode、Amp、Droid、Codebuff、Hermes、pi-agent、Goose、Kilo、GitHub Copilot CLI、Gemini CLI、Antigravity、Kimi、Qwen、OpenClaw、Grok Build CLI、ZCode、Cline、DeepSeek Harness（`dsh`）。
 
 看板从 `ccusage --help` 自动发现来源。升级 ccusage 后，只要统一 JSON 格式兼容，新来源会自动出现，无需修改前端。没有本机日志的工具显示空状态。上游文档提到但当前安装版本未提供的来源，不会被标记为已支持。
 
@@ -118,9 +118,13 @@ DSH_HOME="/path/to/harness-home" npm run open
 
 美元金额采用 ccusage 内置模型价格及项目[价格配置](.ccusage/ccusage.json)计算的报表结果。**这是 API 价格估算，不是订阅账单或官方实际扣费。** 缺价保持未知或显示已知部分，模型别名、价格档位、自定义供应商和日志覆盖范围可能影响准确度。
 
-价格配置补充了 **GPT-6.2 Sol**，依据 [OpenAI 官方定价](https://developers.openai.com/api/docs/models/gpt-6.2-sol)，核对日期为 **2026-11-23**。标准模式每百万 Token：非缓存输入 **$2.00**、缓存读取 **$0.10**、保留 30 分钟的缓存写入 **$2.50**、输出 **$10.00**。Codex Fast 模式按 **2 倍**计算，由 ccusage 在汇总前处理；同一模型的补充价格适用于所有支持的 Agent。
+模型价格核对日期为 **2026-12-24**。
 
-上述补充价格适用于输入不超过 **272K Token**、缓存保留 30 分钟的请求。当前固定版本的 ccusage 价格配置不能表达该新模型的 272K 整请求阶梯价格及 12 小时缓存保留；长上下文、12 小时缓存写入和 Ultrafast 可能低估费用。上游支持或官方价格变化时应更新配置。服务明确读取项目配置；如需自定义 ccusage 设置，请加入此文件，重启服务并刷新即可重新计算保留的历史记录。
+- **Codex** 使用内置标准费率，并为 GPT-6.3 Astra、GPT-6.2 Astra、GPT-6.2 Sol、GPT-6.1 Terra 和 GPT-6 Luna 的 Fast 模式应用 **2 倍**费率。请求级用量可用时，输入超过 **272,000 Token** 的请求按长上下文费率计算整次请求。12 小时缓存写入及 GPT-6.2 Astra、Sol 的 Ultrafast 请求可能低估费用。[OpenAI 官方定价](https://developers.openai.com/api/docs/pricing)
+- **Claude Opus 5.6** 和 **Claude Sonnet 5.6** 使用官方标准费率，分别计算输入、输出、缓存读取，以及保留 5 分钟或 1 小时的缓存写入。Claude Fable 5.2 和 Haiku 5.5 使用内置费率。[Claude 官方定价](https://platform.claude.com/docs/en/about-claude/pricing)
+- **Gemini 4** 和 **DeepSeek Flash / V4 Pro** 使用内置费率。Antigravity 中 Hydrogen 的 tiered-high 和 tiered-xhigh ID 按 Hydrogen 基础费率估算。[ccusage 20.1.4 发布说明](https://github.com/ccusage/ccusage/releases/tag/v20.1.4)
+
+服务明确读取项目配置。修改配置后，重启服务并刷新即可重新计算保留的历史记录。
 
 ## 刷新、存储与隐私
 

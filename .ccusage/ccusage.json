@@ -2,12 +2,34 @@
   "$schema": "https://ccusage.com/config-schema.json",
   "defaults": {
     "pricingOverrides": {
+      "gpt-6.3-astra": {
+        "fastMultiplier": 2
+      },
+      "gpt-6.2-astra": {
+        "fastMultiplier": 2
+      },
       "gpt-6.2-sol": {
+        "fastMultiplier": 2
+      },
+      "gpt-6.1-terra": {
+        "fastMultiplier": 2
+      },
+      "gpt-6-luna": {
+        "fastMultiplier": 2
+      },
+      "claude-opus-5-6": {
+        "inputCostPerToken": 0.000004,
+        "cacheReadInputTokenCost": 0.0000002,
+        "cacheCreationInputTokenCost": 0.000005,
+        "cacheCreationInputTokenCostAbove1hr": 0.000008,
+        "outputCostPerToken": 0.00002
+      },
+      "claude-sonnet-5-6": {
         "inputCostPerToken": 0.000002,
         "cacheReadInputTokenCost": 0.0000001,
         "cacheCreationInputTokenCost": 0.0000025,
-        "outputCostPerToken": 0.00001,
-        "fastMultiplier": 2
+        "cacheCreationInputTokenCostAbove1hr": 0.000004,
+        "outputCostPerToken": 0.00001
       }
     }
   }
