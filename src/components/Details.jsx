@@ -1,27 +1,115 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { compact, fullNumber, usd, percent } from '../domain/usage.mjs';
 import { agentName, agentColor } from '../domain/agents.mjs';
 import { useI18n } from '../i18n/I18n.jsx';
+import { agentSeries, cacheSeries } from './series.js';
+
+function Distribution({ items, total, cache = false }) {
+  const { t, locale } = useI18n();
+  const [focus, setFocus] = useState(null);
+  const selected = items.find(item => item.key === focus);
+  const classified = items.reduce((sum, item) => sum + item.total, 0);
+  const scale = Math.max(total, classified);
+  let offset = 0;
+  const arcs = items.filter(item => item.total > 0).map(item => {
+    const length = item.total / scale * 100;
+    const gap = length === 100 ? 0 : Math.min(.65, length / 4);
+    const arc = { ...item, length: length - gap, offset: offset + gap / 2 };
+    offset += length;
+    return arc;
+  });
+  return <section className="panel distribution">
+    <div className="section-heading">
+      <h2>{t(cache ? 'compositionTitle' : 'byAgent')}</h2>
+      <span className="section-meta">{t('tokens')}</span>
+    </div>
+    <div className="ring-container">
+      <div className="ring">
+        <svg viewBox="0 0 200 200" fill="none" strokeWidth="19" aria-hidden="true">
+          <circle cx="100" cy="100" r="87" stroke="var(--track)"/>
+          {arcs.map(arc => <circle key={arc.key} cx="100" cy="100" r="87" pathLength="100" transform="rotate(-90 100 100)"
+            stroke={arc.color} strokeDasharray={`${arc.length} 100`} strokeDashoffset={-arc.offset}
+            opacity={!selected || selected.key === arc.key ? 1 : .35}
+            onMouseEnter={() => setFocus(arc.key)} onMouseLeave={() => setFocus(null)}/>)}
+        </svg>
+        <div className="ring-label">
+          <strong title={fullNumber(selected?.total ?? total, locale)}>{compact(selected?.total ?? total, locale)}</strong>
+          <span>{selected?.name ?? t('totalTokens')}</span>
+        </div>
+      </div>
+    </div>
+    <div className="distribution-list">
+      {items.map(item => <div key={item.key} className="distribution-row" onMouseEnter={() => setFocus(item.key)} onMouseLeave={() => setFocus(null)}>
+        <i style={{ background: item.color }}/><span>{item.name}</span>
+        <strong title={fullNumber(item.total, locale)}>{compact(item.total, locale)}</strong>
+        <b>{percent(total ? item.total / total : null)}</b>
+        {!cache && <small>{usd(item.cost)}{item.partialCost ? ' · ' + t('partialKnown') : ''}</small>}
+      </div>)}
+      {!items.length && <div className="small-empty">{t('noRows')}</div>}
+    </div>
+    {cache && <p className="breakdown-note">{t('cacheFormula')}{classified !== total && ' · ' + t('breakdownNotice')}</p>}
+  </section>;
+}
 
 export function AgentBreakdown({ view }) {
-  const { t, locale } = useI18n();
-  return <section className="agent-section"><div className="section-heading"><div><h2>{t('sourcesTitle')}</h2><p>{t('filterNote')}</p></div></div><div className="agent-list">{view.agents.map(agent => <div className="agent-row" key={agent.agent}><div className="agent-name"><i className="agent-dot" style={{ background: agentColor(agent.agent) }}/><strong>{agentName(agent.agent)}</strong></div><div className="agent-share"><div className="share-track"><div style={{ background: agentColor(agent.agent), width: `${view.totals.total ? agent.total / view.totals.total * 100 : 0}%` }}/></div><span>{percent(view.totals.total ? agent.total / view.totals.total : null)}</span></div><div className="agent-count"><strong title={fullNumber(agent.total, locale)}>{compact(agent.total, locale)}</strong><span>{t('tokens')}</span></div><div className="agent-cost"><strong>{usd(agent.cost)}</strong><span>{t(agent.partialCost && agent.total > 0 ? 'partialKnown' : 'estimatedCost')}</span></div></div>)}{!view.agents.length && <div className="small-empty">{t('noRows')}</div>}</div></section>;
+  return <Distribution items={agentSeries(view.agents)} total={view.totals.total}/>;
 }
 
 export function CacheBreakdown({ totals }) {
-  const { t, locale } = useI18n();
-  const parts = [{ key: 'freshInput', value: totals.freshInput, color: '#8b79bc' }, { key: 'cacheRead', value: totals.cacheRead, color: '#22755c' }, { key: 'cacheWrite', value: totals.cacheWrite, color: '#c88b43' }, { key: 'output', value: totals.output, color: '#6c9eaa' }];
-  const classified = parts.reduce((sum, part) => sum + part.value, 0);
-  return <section className="cache-section"><div className="section-heading"><div><h2>{t('compositionTitle')}</h2><p>{t('cacheFormula')}</p></div></div><div className="composition-bar" aria-label={t('compositionTitle')}>{parts.map(part => <div key={part.key} style={{ background: part.color, width: `${Math.max(classified, totals.total) ? part.value / Math.max(classified, totals.total) * 100 : 0}%` }} title={`${t(part.key)} ${fullNumber(part.value, locale)}`}/>)}</div><div className="composition-values">{parts.map(part => <div key={part.key}><span><i style={{ background: part.color }}/>{t(part.key)}</span><strong title={fullNumber(part.value, locale)}>{compact(part.value, locale)}</strong><small>{t('totalShare', { share: percent(totals.total ? part.value / totals.total : null) })}</small></div>)}</div>{classified !== totals.total && <p className="breakdown-note">{t('breakdownNotice')}</p>}</section>;
+  const { t } = useI18n();
+  return <Distribution cache items={cacheSeries(totals, t)} total={totals.total}/>;
+}
+
+function CostCell({ row }) {
+  const { t } = useI18n();
+  return <td className="cost-cell">{usd(row.cost)}{row.partialCost && <small>{t('partialKnown')}</small>}</td>;
 }
 
 export function ModelBreakdown({ models }) {
   const { t, locale } = useI18n();
+  const [expanded, setExpanded] = useState(false);
   const max = models[0]?.total || 1;
-  return <section className="model-section"><div className="section-heading"><div><h2>{t('modelUsage')}</h2><p>{t('modelsSort')}</p></div><span className="section-meta">{t('modelCount', { count: models.length })}</span></div>{models.length ? <div className="model-list">{models.slice(0, 8).map(model => <div className="model-row" key={`${model.agent}:${model.name}`}><div className="model-name"><strong title={model.name}>{model.name}</strong><span>{agentName(model.agent)}</span></div><div className="model-bar"><div style={{ background: agentColor(model.agent), width: `${model.total / max * 100}%` }}/></div><strong className="model-total" title={fullNumber(model.total, locale)}>{compact(model.total, locale)}</strong><span className="model-hit">{t('cachedShare', { share: percent(model.hitRate) })}</span></div>)}</div> : <div className="small-empty">{t('noModels')}</div>}</section>;
+  const Icon = expanded ? ChevronUp : ChevronDown;
+  return <section className="panel table-panel">
+    <div className="section-heading">
+      <h2>{t('modelUsage')}<span className="count">{models.length}</span></h2>
+      <span className="section-meta">{t('modelsSort')}</span>
+    </div>
+    {models.length ? <div className="table-scroll"><table className="models">
+      <thead><tr>{['model', 'agent', 'totalTokens', 'hitRate', 'estimatedCost'].map(key => <th key={key}>{t(key)}</th>)}</tr></thead>
+      <tbody>{(expanded ? models : models.slice(0, 8)).map(model =>
+        <tr key={`${model.agent}:${model.name}`}>
+          <td title={model.name}>{model.name}</td>
+          <td><span className="agent-name"><i style={{ background: agentColor(model.agent) }}/>{agentName(model.agent)}</span></td>
+          <td><div className="model-total" title={fullNumber(model.total, locale)}>
+            <div className="model-bar"><div style={{ background: agentColor(model.agent), width: `${model.total / max * 100}%` }}/></div>
+            {compact(model.total, locale)}
+          </div></td>
+          <td>{percent(model.hitRate)}</td><CostCell row={model}/>
+        </tr>)}</tbody>
+    </table></div> : <div className="small-empty">{t('noModels')}</div>}
+    {models.length > 8 && <button className="expand" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>
+      {t(expanded ? 'showLess' : 'showAll')}<Icon size={15}/>
+    </button>}
+  </section>;
 }
 
 export function PeriodDetails({ buckets, group }) {
   const { t, locale } = useI18n();
-  return <section className="detail-section"><div className="section-heading"><div><h2>{t('periodDetails')}</h2><p>{t('aggregation', { group: t(group) })} · {t('recentFirst')}</p></div><span className="section-meta">{t('rowCount', { count: buckets.length })}</span></div><div className="table-scroll"><table><thead><tr>{['period', 'inputTotal', 'output', 'cacheRead', 'cacheWrite', 'hitRate', 'estimatedCost'].map(key => <th key={key}>{t(key)}</th>)}</tr></thead><tbody>{[...buckets].reverse().map(row => <tr key={row.date}><td>{group === 'month' ? row.date.slice(0, 7) : group === 'week' ? t('weekStart', { date: row.date }) : row.date}</td>{['input', 'output', 'cacheRead', 'cacheWrite'].map(key => <td key={key} title={fullNumber(row[key], locale)}>{compact(row[key], locale)}</td>)}<td>{percent(row.hitRate)}</td><td className="cost-cell">{usd(row.cost)}{row.partialCost && <small>{t('partialKnown')}</small>}</td></tr>)}</tbody></table>{!buckets.length && <div className="small-empty">{t('noRows')}</div>}</div></section>;
+  return <section className="panel table-panel">
+    <div className="section-heading">
+      <h2>{t('periodDetails')}<span className="count">{buckets.length}</span></h2>
+      <span className="section-meta">{t('aggregation', { group: t(group) })} · {t('recentFirst')}</span>
+    </div>
+    <div className="table-scroll"><table>
+      <thead><tr>{['period', 'inputTotal', 'output', 'cacheRead', 'cacheWrite', 'hitRate', 'estimatedCost'].map(key => <th key={key}>{t(key)}</th>)}</tr></thead>
+      <tbody>{[...buckets].reverse().map(row => <tr key={row.date}>
+        <td>{group === 'month' ? row.date.slice(0, 7) : group === 'week' ? t('weekStart', { date: row.date }) : row.date}</td>
+        {['input', 'output', 'cacheRead', 'cacheWrite'].map(key => <td key={key} title={fullNumber(row[key], locale)}>{compact(row[key], locale)}</td>)}
+        <td>{percent(row.hitRate)}</td><CostCell row={row}/>
+      </tr>)}</tbody>
+    </table></div>
+    {!buckets.length && <div className="small-empty">{t('noRows')}</div>}
+  </section>;
 }

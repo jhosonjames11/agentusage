@@ -1,15 +1,15 @@
 // Metadata affects presentation only. Supported namespaces come from ccusage --help.
 const metadata = {
-  claude: ['Claude Code', '#22755c'], codex: ['Codex', '#8b79bc'],
-  opencode: ['OpenCode', '#668eaa'], amp: ['Amp', '#ad6990'],
+  claude: ['Claude Code', '#ffab72'], codex: ['Codex', '#52dcb1'],
+  opencode: ['OpenCode', '#67b6fc'], amp: ['Amp', '#ad6990'],
   droid: ['Droid', '#799948'], codebuff: ['Codebuff', '#a67856'],
   hermes: ['Hermes', '#c88b43'], pi: ['pi-agent', '#539d99'],
   goose: ['Goose', '#7c9f62'], kilo: ['Kilo', '#9d73a2'],
   copilot: ['GitHub Copilot CLI', '#597caa'], gemini: ['Gemini CLI', '#7983cf'],
-  antigravity: ['Antigravity', '#b17170'], kimi: ['Kimi', '#5ca080'],
+  antigravity: ['Antigravity', '#f07b9c'], kimi: ['Kimi', '#5ca080'],
   qwen: ['Qwen', '#a1934d'], openclaw: ['OpenClaw', '#b46f54'],
   grok: ['Grok Build CLI', '#70828c'], zcode: ['ZCode', '#958671'],
-  cline: ['Cline', '#76966e'], dsh: ['DeepSeek Harness', '#507fc4'],
+  cline: ['Cline', '#76966e'], dsh: ['DeepSeek Harness', '#a590fa'],
 };
 export const AGENTS = Object.keys(metadata);
 export const AGENT_NAMES = Object.fromEntries(Object.entries(metadata).map(([id, value]) => [id, value[0]]));

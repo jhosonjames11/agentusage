@@ -70,11 +70,13 @@ The service collects on startup and every **20 minutes**, including while the br
 
 ## Features
 
+- **Appearance** — Use the sun or moon in the header to change themes. The dashboard starts in dark mode and remembers your choice on this device.
 - **Chinese / English:** select **English** or **中文** in the header. Your choice is remembered; switching preserves the current filters and chart view. CSV headers follow the selected language.
 - **All agents:** select an individual agent or all agents. The selector separates agents with local history from those without it. Charts show agents recorded in the selected period.
 - **Date ranges:** today, this week, this month, last 30 days, all retained history, or custom dates. Navigate earlier days, weeks, and months with the arrows.
 - **Daily / weekly / monthly grouping:** metrics, charts, model breakdowns, and tables use the same filtered records.
-- **Tokens and costs:** stacked usage charts, cost trends, cache composition, agent contributions, model usage, and period details.
+- **Trends** — Switch between stacked bars and individual lines for tokens or estimated costs. The four summary charts follow the same grouping.
+- **Breakdowns** — Explore agent shares and cache composition in the ring charts. Expand the model table to see every model in the selection.
 - **CSV export:** export the selected dates, agent, and grouping, with a UTF-8 BOM for spreadsheet applications.
 
 The initial interface is Chinese. Dates use **Asia/Hong_Kong** and weeks start on Monday. Edge weeks and months include only the selected dates. Relative ranges roll forward at midnight; historical and custom ranges stay fixed.
